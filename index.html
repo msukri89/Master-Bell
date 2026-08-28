@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bel Pintar UI</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f0f2f5; padding: 20px; }
+        .card { background: white; padding: 20px; border-radius: 10px; max-width: 400px; margin: auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        input { padding: 10px; font-size: 18px; margin: 5px; border: 1px solid #ccc; border-radius: 5px; width: 90%; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; padding: 12px; font-size: 16px; border-radius: 5px; cursor: pointer; margin-top: 10px; width: 90%; }
+        .btn-ring { background: #dc3545; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>🔔 Panel Bel (GitHub)</h2>
+        <p>Waktu Alat: <b id="waktu-sistem">--:--</b></p>
+        
+        <label>Jadwal Masuk:</label>
+        <input type="time" id="input-j1">
+        
+        <label>Jadwal Istirahat:</label>
+        <input type="time" id="input-j2">
+        
+        <label>Jadwal Pulang:</label>
+        <input type="time" id="input-j3">
+        
+        <button onclick="simpanJadwal()">Simpan Jadwal</button>
+        <button class="btn-ring" onclick="bunyikanManual()">TENG! (Manual)</button>
+        
+        <p id="status-pesan" style="color: green; font-size: 0.9em;"></p>
+    </div>
+
+    <script>
+        // UBAH IP INI SESUAI IP STATIS ESP32 ANDA
+        const espURL = "http://192.168.43.100"; 
+
+        // Fungsi mengambil data dari ESP32 saat web dibuka
+        async function ambilData() {
+            try {
+                const respon = await fetch(espURL + "/api/status");
+                const data = await respon.json();
+                document.getElementById('waktu-sistem').innerText = data.waktu;
+                document.getElementById('input-j1').value = data.j1;
+                document.getElementById('input-j2').value = data.j2;
+                document.getElementById('input-j3').value = data.j3;
+            } catch (error) {
+                document.getElementById('status-pesan').innerText = "Gagal terhubung ke ESP32. Pastikan satu WiFi.";
+                document.getElementById('status-pesan').style.color = "red";
+            }
+        }
+
+        // Fungsi menyimpan jadwal ke ESP32
+        async function simpanJadwal() {
+            let j1 = document.getElementById('input-j1').value;
+            let j2 = document.getElementById('input-j2').value;
+            let j3 = document.getElementById('input-j3').value;
+            
+            try {
+                await fetch(`${espURL}/api/simpan?j1=${j1}&j2=${j2}&j3=${j3}`);
+                document.getElementById('status-pesan').innerText = "Jadwal berhasil disimpan!";
+                document.getElementById('status-pesan').style.color = "green";
+                setTimeout(() => document.getElementById('status-pesan').innerText = "", 3000);
+            } catch (error) {
+                alert("Gagal menyimpan jadwal.");
+            }
+        }
+
+        // Fungsi membunyikan bel
+        async function bunyikanManual() {
+            try {
+                await fetch(espURL + "/api/ring");
+                document.getElementById('status-pesan').innerText = "Bel berbunyi!";
+                setTimeout(() => document.getElementById('status-pesan').innerText = "", 3000);
+            } catch (error) {
+                alert("Gagal membunyikan bel.");
+            }
+        }
+
+        // Jalankan fungsi ambil data saat pertama kali buka
+        ambilData();
+        // Update jam setiap 10 detik
+        setInterval(ambilData, 10000); 
+    </script>
+</body>
+</html>
